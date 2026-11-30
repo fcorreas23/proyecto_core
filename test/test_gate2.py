@@ -20,6 +20,15 @@ PREGUNTA = "¿Como deshago un commit que ya comparti con mi equipo? Mi correo es
 
 
 # ===== Adaptación al proyecto: el servicio real, con embeddings y modelo simulados =====
+@pytest.fixture(scope="module", autouse=True)
+def logs_fuera_del_archivo_real():
+    """Las pruebas no escriben en docs/rag_logs.jsonl: ese archivo es evidencia de corridas reales."""
+    originales = logger.handlers
+    logger.handlers = [logging.NullHandler()]
+    yield
+    logger.handlers = originales
+
+
 @pytest.fixture(scope="module")
 def vectorstore(tmp_path_factory):
     """Índice persistido en una carpeta temporal, indexado con el corpus real."""
