@@ -6,7 +6,7 @@
 
 ## Diagrama de arquitectura
 
-![Arquitectura de la miniaplicación](diagrama_arquitectura.png)
+![Arquitectura de la miniaplicación](diagrama_arquitectura_gate1.png)
 
 El flujo es: la pregunta del usuario pasa por `armar_peticion` (valida y arma URL + body con la API key leída de `.env`), `enviar_peticion` hace el `POST` a la API de Gemini y devuelve el JSON, y `extraer_texto` obtiene el texto generado. Los errores se transforman en `ValueError` / `RuntimeError` y se capturan en el `try` principal. El modelo elegido solo cambia el parámetro `modelo` de `armar_peticion`; el resto de la arquitectura no se modifica.
 
