@@ -6,7 +6,7 @@ Un investigador que trabaja en la identificación de *Pseudomonas syringae* pv. 
 ## 2. Requerimientos y alcance (MVP)
 ### Requerimientos funcionales
 - RF-01: El usuario envía una pregunta de texto a un endpoint de consulta y recibe un JSON con los campos "respuesta" y "fuentes".
-- RF-02: Cada afirmación de la respuesta cita la publicación (título y DOI) y el número de página de donde proviene.
+- RF-02: Cada afirmación de la respuesta cita la publicación (título y DOI) y la página de donde proviene, numerada como página del archivo PDF (1 = primera página del archivo), no con la numeración impresa de la revista.
 - RF-03: El sistema indexa los PDF de una carpeta de publicaciones de acceso abierto guardando título, DOI, año y página de cada fragmento, y al volver a ejecutarse solo procesa los PDF nuevos.
 - RF-04: El usuario pide la ficha de una publicación por su DOI y recibe un JSON con patovar u organismo, hospedero, método de identificación, genes o partidores usados y resultado principal, cada campo con su página.
 - RF-05: Una persona aprueba o rechaza cada publicación nueva antes de que se agregue al índice.
@@ -44,16 +44,17 @@ Diagrama: docs/diagrama_arquitectura.png
 - CA-06 (RF-04): Al pedir con GET /publicaciones/{doi}/ficha el DOI de una publicación indexada, la respuesta es HTTP 200 con un JSON que tiene los campos "organismo", "hospedero", "metodo_identificacion", "genes_o_partidores" y "resultado_principal", y cada campo trae su "pagina".
 - CA-07 (RF-04): Al pedir la ficha del DOI "10.0000/no-indexado", la respuesta es HTTP 404 con el campo "detalle" igual a "publicacion no indexada", sin llamar al modelo.
 - CA-08 (RNF-01): Al enviar las 10 preguntas de docs/preguntas_prueba.json a /consultas, al menos 9 reciben respuesta en menos de 8 segundos, medidos desde el cliente.
-- CA-09 (RNF-02): De esas 10 preguntas, cada una con su DOI y su página esperados anotados en docs/preguntas_prueba.json, al menos 8 citan en "fuentes" ese DOI con esa página.
+- CA-09 (RNF-02): De esas 10 preguntas, cada una con su DOI y su página del PDF esperados anotados en docs/preguntas_prueba.json, al menos 8 citan en "fuentes" ese DOI con esa página.
 - CA-10 (RNF-03): Una persona que sigue solo el README en un equipo con Docker y sin el proyecto instalado obtiene la respuesta de CA-01 en menos de 15 minutos, sin contar la indexación.
 - CA-11 (RNF-04): Después de ejecutar las 10 preguntas de prueba, buscar el texto completo de cada una en los archivos de registro con grep devuelve 0 líneas.
+- CA-12 (RF-04): Para la publicación de referencia de docs/ficha_referencia.json, llenada a mano antes de construir el endpoint, al menos 4 de los 5 campos de la ficha generada coinciden con los de la referencia.
 
 ## 5. Plan de construcción por hitos
 Horas disponibles: 40 h
 Margen de imprevistos: 8 h
-- H1 (6 h): Ingesta incremental de PDF a Chroma con título, DOI, año y página, y corpus inicial de 15 publicaciones de acceso abierto. Cubre: RF-03. Se comprueba con: CA-04, CA-05.
+- H1 (7 h): Ingesta incremental de PDF a Chroma con título, DOI, año y página, corpus inicial de 15 publicaciones de acceso abierto y conjunto de 10 preguntas de prueba con su DOI y página esperados (docs/preguntas_prueba.json). Cubre: RF-03. Se comprueba con: CA-04, CA-05.
 - H2 (4,5 h): Servicio FastAPI con el endpoint /consultas sobre el índice de H1, reutilizando el flujo del Gate 2. Cubre: RF-01, RNF-01. Se comprueba con: CA-01, CA-08.
 - H3 (2 h): Respuestas con cita de publicación y página, y respuesta explícita cuando el corpus no cubre la pregunta. Cubre: RF-02. Se comprueba con: CA-02, CA-03.
-- H4 (2 h): Endpoint /publicaciones/{doi}/ficha con la ficha estructurada en JSON. Cubre: RF-04. Se comprueba con: CA-06, CA-07.
+- H4 (2,5 h): Ficha de referencia llenada a mano y endpoint /publicaciones/{doi}/ficha con la ficha estructurada en JSON. Cubre: RF-04. Se comprueba con: CA-06, CA-07, CA-12.
 - H5 (4,5 h): Servicio empaquetado en un contenedor Docker con el índice y los PDF como volúmenes. Cubre: RNF-03. Se comprueba con: CA-10.
-- H6 (12 h): Conjunto de 10 preguntas de prueba con respuesta conocida, pruebas automáticas de los criterios, documentación y ensayo de la defensa. Cubre: RNF-02, RNF-04. Se comprueba con: CA-09, CA-11.
+- H6 (10,5 h): Pruebas automáticas de los criterios sobre el conjunto de prueba de H1, documentación y ensayo de la defensa. Cubre: RNF-02, RNF-04. Se comprueba con: CA-09, CA-11.
